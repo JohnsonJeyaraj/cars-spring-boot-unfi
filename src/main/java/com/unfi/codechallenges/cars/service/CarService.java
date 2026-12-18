@@ -2,6 +2,7 @@ package com.unfi.codechallenges.cars.service;
 
 import com.unfi.codechallenges.cars.dto.CarDto;
 import com.unfi.codechallenges.cars.entity.Car;
+import com.unfi.codechallenges.cars.exception.CarNotFoundException;
 import com.unfi.codechallenges.cars.repository.CarRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,8 @@ public class CarService {
 
     public CarDto update(CarDto car) {
         var foundCar = carRepository.findById(car.getId())
-                .orElseThrow(() -> new RuntimeException("Car not found"));
+                .orElseThrow(() -> new CarNotFoundException(
+                        "Car not found with id: " + car.getId()));
         foundCar.setMake(car.getMake());
         foundCar.setModel(car.getModel());
         foundCar.setYear(car.getYear());
@@ -40,7 +42,8 @@ public class CarService {
 
     public void delete(CarDto car) {
         var foundCar = carRepository.findById(car.getId())
-                .orElseThrow(() -> new RuntimeException("Car not found"));
+                .orElseThrow(() -> new CarNotFoundException(
+                        "Car not found with id: " + car.getId()));
         log.info("Soft deleting car with id: {}", foundCar.getId());
         foundCar.setIsActive(false);
         carRepository.save(foundCar);

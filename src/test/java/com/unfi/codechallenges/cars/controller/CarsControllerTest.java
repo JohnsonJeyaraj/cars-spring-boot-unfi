@@ -2,6 +2,8 @@
 package com.unfi.codechallenges.cars.controller;
 
 import com.unfi.codechallenges.cars.dto.CarDto;
+import com.unfi.codechallenges.cars.exception.CarNotFoundException;
+import com.unfi.codechallenges.cars.exception.GlobalExceptionHandler;
 import com.unfi.codechallenges.cars.service.CarService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,14 +15,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -52,7 +52,8 @@ class CarsControllerTest {
         mockMvc.perform(post("/api/cars")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                            {
+
+                                {
                                 "make": "Audi",
                                 "model": "S4",
                                 "year": "2020",
@@ -106,6 +107,7 @@ class CarsControllerTest {
         verify(carService).delete(captor.capture());
         assertEquals(1L, captor.getValue().getId());
     }
+
     @Test
     void createCarWithMissingMakeShouldReturn400BadRequest() throws Exception {
 
@@ -119,8 +121,86 @@ class CarsControllerTest {
                                 "vin": "AUDI123456789"
                             }
                             """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message")
+                        .value("make: Make is mandatory"));
 
         verify(carService, never()).createCar(any(CarDto.class));
+    }
+    @Test
+    void carNotFoundExceptionShouldReturn404() throws Exception {
+
+        mockMvc = MockMvcBuilders
+                .standaloneSetup(new CarsController(carService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        when(carService.update(any(CarDto.class)))
+                .thenThrow(new CarNotFoundException("Car not found with id: 99"));
+
+        mockMvc.perform(put("/api/cars/99")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "make": "Audi",
+                                "model": "A6",
+                                "year": "2022",
+                                "vin": "AUDI123456789"
+                            }
+                            """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message")
+                        .value("Car not found with id: 99"));
+    }
+    @Test
+    void createCarWithMalformedJsonShouldReturn400() throws Exception {
+
+        mockMvc.perform(post("/api/cars")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "make": "Audi",
+                                "model":
+                            }
+                            """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message")
+                        .value("Invalid or malformed JSON request"));
+
+        verify(carService, never()).createCar(any(CarDto.class));
+    }
+
+    @Test
+    void unexpectedExceptionShouldReturn500() throws Exception {
+
+        mockMvc = MockMvcBuilders
+                .standaloneSetup(new CarsController(carService))
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        when(carService.createCar(any(CarDto.class)))
+                .thenThrow(new RuntimeException("Database connection failed"));
+
+        mockMvc.perform(post("/api/cars")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "make": "Audi",
+                                "model": "A6",
+                                "year": "2022",
+                                "vin": "AUDI123456789"
+                            }
+                            """))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(jsonPath("$.error").value("Internal Server Error"))
+                .andExpect(jsonPath("$.message")
+                        .value("An unexpected error occurred"));
     }
 }
