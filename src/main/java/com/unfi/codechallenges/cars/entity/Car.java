@@ -10,8 +10,7 @@ import java.time.LocalDateTime;
 public class Car {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "CAR_SEQ")
-    @SequenceGenerator(sequenceName = "CAR_SEQ", allocationSize = 1, name = "CAR_SEQ")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "ID")
     private Long id;
 
@@ -43,6 +42,13 @@ public class Car {
         this.make = make;
         this.model = model;
         this.year = year;
+    }
+
+    public Car(String make, String model, String year, String vin) {
+        this.make = make;
+        this.model = model;
+        this.year = year;
+        this.vin = vin;
     }
 
     @PrePersist
