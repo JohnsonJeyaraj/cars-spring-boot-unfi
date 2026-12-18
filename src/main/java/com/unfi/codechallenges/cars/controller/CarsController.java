@@ -52,4 +52,9 @@ public class CarsController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<CarDto> getCarById(@PathVariable Long id) {
+        return ResponseEntity.ok(carService.getById(id));
+    }
+
 }

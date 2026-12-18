@@ -56,6 +56,15 @@ public class CarService {
                 .toList();
     }
 
+    public CarDto getById(Long id) {
+        var car = carRepository.findById(id)
+                .filter(Car::getIsActive)
+                .orElseThrow(() -> new CarNotFoundException(
+                        "Car not found with id: " + id));
+
+        return mapToDto(car);
+    }
+
     private CarDto mapToDto(Car car) {
         return CarDto.builder()
                 .id(car.getId())

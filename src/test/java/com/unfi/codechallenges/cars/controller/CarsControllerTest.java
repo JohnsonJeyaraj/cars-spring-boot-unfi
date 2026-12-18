@@ -203,4 +203,44 @@ class CarsControllerTest {
                 .andExpect(jsonPath("$.message")
                         .value("An unexpected error occurred"));
     }
+
+    @Test
+    void getCarByIdShouldReturn200OK() throws Exception {
+
+        CarDto response = CarDto.builder()
+                .id(1L)
+                .make("Audi")
+                .model("A6")
+                .year("2022")
+                .vin("AUDI123456789")
+                .build();
+
+        when(carService.getById(1L)).thenReturn(response);
+
+        mockMvc.perform(get("/api/cars/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.make").value("Audi"))
+                .andExpect(jsonPath("$.model").value("A6"))
+                .andExpect(jsonPath("$.year").value("2022"))
+                .andExpect(jsonPath("$.vin").value("AUDI123456789"));
+
+        verify(carService).getById(1L);
+    }
+
+    @Test
+    void getCarByIdWhenCarDoesNotExistShouldReturn404() throws Exception {
+
+        when(carService.getById(99L))
+                .thenThrow(new CarNotFoundException("Car not found with id: 99"));
+
+        mockMvc.perform(get("/api/cars/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"))
+                .andExpect(jsonPath("$.message")
+                        .value("Car not found with id: 99"));
+
+        verify(carService).getById(99L);
+    }
 }
