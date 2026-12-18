@@ -6,9 +6,7 @@ import com.unfi.codechallenges.cars.repository.CarRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Slf4j
 @Service
@@ -25,62 +23,43 @@ public class CarService {
         log.info("Creating car");
         var createdCar = carRepository.save(newCar);
         log.info("Created car with id: {}", createdCar.getId());
-        return CarDto.builder()
-                .id(createdCar.getId())
-                .make(createdCar.getMake())
-                .model(createdCar.getModel())
-                .year(createdCar.getYear())
-                .vin(createdCar.getVin())
-                .build();
+        return mapToDto(createdCar);
     }
 
     public CarDto update(CarDto car) {
-        Optional<Car> optionalCar = carRepository.findById(car.getId());
-        if (optionalCar.isPresent()) {
-            var foundCar = optionalCar.get();
-            foundCar.setMake(car.getMake());
-            foundCar.setModel(car.getModel());
-            foundCar.setYear(car.getYear());
-            foundCar.setVin(car.getVin());
-            foundCar.setIsActive(true);
-            var updatedCar = carRepository.save(foundCar);
-            return CarDto.builder()
-                    .id(updatedCar.getId())
-                    .make(updatedCar.getMake())
-                    .model(updatedCar.getModel())
-                    .year(updatedCar.getYear())
-                    .vin(updatedCar.getVin())
-                    .build();
-        } else {
-            throw new RuntimeException("Car not found");
-        }
+        var foundCar = carRepository.findById(car.getId())
+                .orElseThrow(() -> new RuntimeException("Car not found"));
+        foundCar.setMake(car.getMake());
+        foundCar.setModel(car.getModel());
+        foundCar.setYear(car.getYear());
+        foundCar.setVin(car.getVin());
+        foundCar.setIsActive(true);
+        var updatedCar = carRepository.save(foundCar);
+        return mapToDto(updatedCar);
     }
 
     public void delete(CarDto car) {
-        Optional<Car> optionalCar = carRepository.findById(car.getId());
-        if (optionalCar.isPresent()) {
-            var foundCar = optionalCar.get();
-            log.info("Soft deleting car with id: {}", foundCar.getId());
-            foundCar.setIsActive(false);
-            carRepository.save(foundCar);
-        } else {
-            throw new RuntimeException("Car not found");
-        }
+        var foundCar = carRepository.findById(car.getId())
+                .orElseThrow(() -> new RuntimeException("Car not found"));
+        log.info("Soft deleting car with id: {}", foundCar.getId());
+        foundCar.setIsActive(false);
+        carRepository.save(foundCar);
     }
 
     public List<CarDto> getAll() {
-        var allCars = carRepository.findAllByIsActiveTrue();
-        List<CarDto> cars = new ArrayList();
-        for (Car car : allCars) {
-            cars.add(CarDto.builder()
-                    .id(car.getId())
-                    .make(car.getMake())
-                    .model(car.getModel())
-                    .year(car.getYear())
-                    .vin(car.getVin())
-                    .build()
-            );
-        }
-        return cars;
+        return carRepository.findAllByIsActiveTrue()
+                .stream()
+                .map(this::mapToDto)
+                .toList();
+    }
+
+    private CarDto mapToDto(Car car) {
+        return CarDto.builder()
+                .id(car.getId())
+                .make(car.getMake())
+                .model(car.getModel())
+                .year(car.getYear())
+                .vin(car.getVin())
+                .build();
     }
 }
