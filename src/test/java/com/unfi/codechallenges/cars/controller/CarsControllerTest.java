@@ -1,0 +1,126 @@
+
+package com.unfi.codechallenges.cars.controller;
+
+import com.unfi.codechallenges.cars.dto.CarDto;
+import com.unfi.codechallenges.cars.service.CarService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(CarsController.class)
+class CarsControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private CarService carService;
+
+
+    @Test
+    void createCarShouldReturn201Created() throws Exception {
+
+        CarDto response = CarDto.builder()
+                .id(1L)
+                .make("Audi")
+                .model("S4")
+                .year("2020")
+                .vin("AASDF90UA90JN309A2")
+                .build();
+
+        when(carService.createCar(any(CarDto.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/api/cars")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "make": "Audi",
+                                "model": "S4",
+                                "year": "2020",
+                                "vin": "AASDF90UA90JN309A2"
+                            }
+                            """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.make").value("Audi"));
+    }
+
+    @Test
+    void updateCarShouldReturn200OK() throws Exception {
+
+        CarDto response = CarDto.builder()
+                .id(1L)
+                .make("Audi")
+                .model("A6")
+                .year("2022")
+                .vin("AUDI123456789")
+                .build();
+
+        when(carService.update(any(CarDto.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(put("/api/cars/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "make": "Audi",
+                                "model": "A6",
+                                "year": "2022",
+                                "vin": "AUDI123456789"
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.make").value("Audi"));
+
+        verify(carService).update(any(CarDto.class));
+    }
+
+    @Test
+    void deleteCarShouldReturn204NoContent() throws Exception {
+
+        mockMvc.perform(delete("/api/cars/1"))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        ArgumentCaptor<CarDto> captor = ArgumentCaptor.forClass(CarDto.class);
+        verify(carService).delete(captor.capture());
+        assertEquals(1L, captor.getValue().getId());
+    }
+    @Test
+    void createCarWithMissingMakeShouldReturn400BadRequest() throws Exception {
+
+        mockMvc.perform(post("/api/cars")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "make": "",
+                                "model": "A6",
+                                "year": "2022",
+                                "vin": "AUDI123456789"
+                            }
+                            """))
+                .andExpect(status().isBadRequest());
+
+        verify(carService, never()).createCar(any(CarDto.class));
+    }
+}

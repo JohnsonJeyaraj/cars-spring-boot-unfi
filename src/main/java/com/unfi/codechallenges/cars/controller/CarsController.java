@@ -30,19 +30,28 @@ public class CarsController {
     }
 
     @PostMapping
-    public ResponseEntity<CarDto> createCar(@RequestBody CarDto car) {
-        return ResponseEntity.ok(carService.createCar(car));
+    public ResponseEntity<CarDto> createCar(@Valid @RequestBody CarDto car) {
+        CarDto createdCar = carService.createCar(car);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(createdCar);
     }
 
-    @PostMapping(path = "/update")
-    public ResponseEntity<CarDto> updateCar(@RequestBody CarDto car) {
+    @PutMapping("/{id}")
+    public ResponseEntity<CarDto> updateCar(
+            @PathVariable Long id,
+            @Valid @RequestBody CarDto car) {
+        car.setId(id);
         return ResponseEntity.ok(carService.update(car));
     }
 
-    @PostMapping(path = "/delete")
-    public ResponseEntity<CarDto> deleteCar(@RequestBody CarDto car) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCar(@PathVariable Long id) {
+        CarDto car = CarDto.builder()
+                .id(id)
+                .build();
         carService.delete(car);
-        return ResponseEntity.ok(null);
+        return ResponseEntity.noContent().build();
     }
 
     // Custom exception handler for validation errors
