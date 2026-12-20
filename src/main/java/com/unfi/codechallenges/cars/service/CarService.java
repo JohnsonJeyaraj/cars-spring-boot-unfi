@@ -6,11 +6,13 @@ import com.unfi.codechallenges.cars.exception.CarNotFoundException;
 import com.unfi.codechallenges.cars.repository.CarRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Slf4j
 @Service
+@Transactional
 public class CarService {
 
     private final CarRepository carRepository;
@@ -49,6 +51,7 @@ public class CarService {
         carRepository.save(foundCar);
     }
 
+    @Transactional(readOnly = true)
     public List<CarDto> getAll() {
         return carRepository.findAllByIsActiveTrue()
                 .stream()
@@ -56,6 +59,7 @@ public class CarService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public CarDto getById(Long id) {
         var car = carRepository.findById(id)
                 .filter(Car::getIsActive)
