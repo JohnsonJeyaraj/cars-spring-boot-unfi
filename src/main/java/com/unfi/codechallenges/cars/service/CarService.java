@@ -5,6 +5,8 @@ import com.unfi.codechallenges.cars.entity.Car;
 import com.unfi.codechallenges.cars.exception.CarNotFoundException;
 import com.unfi.codechallenges.cars.repository.CarRepository;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +23,7 @@ public class CarService {
         this.carRepository = carRepository;
     }
 
+    @CacheEvict(value = {"cars", "carById"}, allEntries = true)
     public CarDto createCar(CarDto car) {
         var newCar = new Car(car.getMake(), car.getModel(), car.getYear(), car.getVin());
         log.info("Creating car");
@@ -29,6 +32,7 @@ public class CarService {
         return mapToDto(createdCar);
     }
 
+    @CacheEvict(value = {"cars", "carById"}, allEntries = true)
     public CarDto update(CarDto car) {
         var foundCar = carRepository.findById(car.getId())
                 .orElseThrow(() -> new CarNotFoundException(
@@ -42,6 +46,7 @@ public class CarService {
         return mapToDto(updatedCar);
     }
 
+    @CacheEvict(value = {"cars", "carById"}, allEntries = true)
     public void delete(CarDto car) {
         var foundCar = carRepository.findById(car.getId())
                 .orElseThrow(() -> new CarNotFoundException(
@@ -51,6 +56,7 @@ public class CarService {
         carRepository.save(foundCar);
     }
 
+    @Cacheable(value = "cars")
     @Transactional(readOnly = true)
     public List<CarDto> getAll() {
         return carRepository.findAllByIsActiveTrue()
@@ -59,6 +65,7 @@ public class CarService {
                 .toList();
     }
 
+    @Cacheable(value = "carById", key = "#id")
     @Transactional(readOnly = true)
     public CarDto getById(Long id) {
         var car = carRepository.findById(id)
