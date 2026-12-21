@@ -1,6 +1,7 @@
 
 package com.unfi.codechallenges.cars.controller;
 
+import com.unfi.codechallenges.cars.SecurityConfig;
 import com.unfi.codechallenges.cars.dto.CarDto;
 import com.unfi.codechallenges.cars.exception.CarNotFoundException;
 import com.unfi.codechallenges.cars.exception.GlobalExceptionHandler;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -26,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(CarsController.class)
+@Import(SecurityConfig.class)
 class CarsControllerTest {
 
     @Autowired
