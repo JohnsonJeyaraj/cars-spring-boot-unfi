@@ -34,6 +34,7 @@ public class CarService {
 
     @CacheEvict(value = {"cars", "carById"}, allEntries = true)
     public CarDto update(CarDto car) {
+        log.info("Updating car with id: {}", car.getId());
         var foundCar = carRepository.findById(car.getId())
                 .orElseThrow(() -> new CarNotFoundException(
                         "Car not found with id: " + car.getId()));
@@ -43,6 +44,7 @@ public class CarService {
         foundCar.setVin(car.getVin());
         foundCar.setIsActive(true);
         var updatedCar = carRepository.save(foundCar);
+        log.info("Successfully updated car with id: {}", updatedCar.getId());
         return mapToDto(updatedCar);
     }
 
@@ -54,25 +56,30 @@ public class CarService {
         log.info("Soft deleting car with id: {}", foundCar.getId());
         foundCar.setIsActive(false);
         carRepository.save(foundCar);
+        log.info("Successfully soft deleted car with id: {}", foundCar.getId());
     }
 
     @Cacheable(value = "cars")
     @Transactional(readOnly = true)
     public List<CarDto> getAll() {
-        return carRepository.findAllByIsActiveTrue()
+        log.info("Fetching all active cars");
+        var cars = carRepository.findAllByIsActiveTrue()
                 .stream()
                 .map(this::mapToDto)
                 .toList();
+        log.info("Successfully fetched {} active cars", cars.size());
+        return cars;
     }
 
     @Cacheable(value = "carById", key = "#id")
     @Transactional(readOnly = true)
     public CarDto getById(Long id) {
+        log.info("Fetching car with id: {}", id);
         var car = carRepository.findById(id)
                 .filter(Car::getIsActive)
                 .orElseThrow(() -> new CarNotFoundException(
                         "Car not found with id: " + id));
-
+        log.info("Successfully fetched car with id: {}", id);
         return mapToDto(car);
     }
 
